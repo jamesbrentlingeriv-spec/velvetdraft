@@ -1,0 +1,216 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#171016">
+    <meta name="description" content="A private, full-page story writing studio powered by your LM Studio models.">
+    <title>VelvetDraft — Story Mode</title>
+    <link rel="manifest" href="/manifest.webmanifest">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/styles.css">
+    <link rel="stylesheet" href="/chat.css">
+    <link rel="stylesheet" href="/story.css">
+    <script src="/providers.js" defer></script>
+    <script src="/theme.js" defer></script>
+    <script src="/app.js" defer></script>
+  </head>
+  <body class="chat-page">
+    <header class="chat-topbar">
+      <a class="brand" href="/" aria-label="VelvetDraft home">
+        <span class="brand-mark" aria-hidden="true">v.</span>
+        <span>velvet<span class="brand-light">draft</span></span>
+      </a>
+      <button class="sidebar-toggle-button" id="sidebar-toggle" type="button" aria-label="Collapse sidebar" aria-expanded="true" aria-controls="story-sidebar">☰</button>
+      <nav class="chat-top-links" aria-label="Main navigation">
+        <a class="active" href="/">Story Mode</a>
+        <a href="/chat">Chat Mode</a>
+      </nav>
+      <button class="mobile-new-chat" id="mobile-new-story" type="button">+ New story</button>
+      <button class="install-button" id="install-app-button" type="button" hidden>Install app</button>
+      <button class="utility-button" id="openrouter-settings-button" type="button" aria-label="OpenRouter API key settings" title="OpenRouter API key settings">API key</button>
+      <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Switch to light mode" title="Switch to light mode">☼</button>
+      <div class="local-status" id="connection-status" role="status">
+        <span class="status-dot"></span>
+        <span>Connecting to LM Studio</span>
+      </div>
+    </header>
+
+    <div class="chat-frame">
+      <aside class="chat-sidebar" id="story-sidebar" aria-label="Story navigation">
+        <div class="sidebar-heading"><span>YOUR STORY ROOM</span><span class="sidebar-flower" aria-hidden="true">✳</span></div>
+        <button class="new-chat-button" id="new-story-button" type="button"><span aria-hidden="true">＋</span> Start a new story</button>
+        <nav class="side-nav" aria-label="Workspace">
+          <a class="current" href="/"><span aria-hidden="true">▧</span> Story Mode</a>
+          <a href="/chat"><span aria-hidden="true">✧</span> Chat Mode</a>
+        </nav>
+        <div class="recent-header">
+          <span>RECENT STORIES</span>
+          <button id="clear-history" type="button" aria-label="Clear saved stories" title="Clear saved stories">Clear</button>
+        </div>
+        <div class="recent-list" id="story-history" aria-live="polite"></div>
+        <div class="sidebar-note">
+          <span class="note-icon" aria-hidden="true">⌂</span>
+          <p>Drafts are saved in this browser only.</p>
+        </div>
+      </aside>
+      <button class="sidebar-scrim" id="sidebar-scrim" type="button" aria-label="Close story history" hidden></button>
+
+      <main class="chat-main">
+        <div class="conversation-heading">
+          <div>
+            <span class="section-kicker">VELVETDRAFT / STORY MODE</span>
+            <h1 id="story-title">A new story</h1>
+          </div>
+          <div class="story-heading-actions">
+            <span class="fiction-note">A space for fictional adult characters</span>
+            <span class="result-actions" id="story-actions" hidden>
+              <button id="memory-button" type="button" aria-label="View and edit story memory">Memory</button>
+              <button id="copy-button" type="button" aria-label="Copy story">Copy</button>
+              <button id="download-button" type="button" aria-label="Download story">Save .txt</button>
+              <button id="export-docx-button" type="button" aria-label="Export story as DOCX">DOCX</button>
+              <button id="export-pdf-button" type="button" aria-label="Print or save story as PDF" title="Opens the print dialog; choose Save as PDF">PDF</button>
+            </span>
+          </div>
+        </div>
+
+        <div class="conversation-scroll" id="story-scroll">
+          <div class="story-workspace" id="story-workspace" aria-live="polite"></div>
+        </div>
+
+        <div class="chat-compose-area">
+          <p class="chat-error" id="error-message" role="alert" hidden></p>
+          <form class="chat-composer" id="story-form">
+            <label class="sr-only" for="prompt">Describe the story or scene you want to write</label>
+            <textarea id="prompt" maxlength="12000" rows="2" placeholder="Describe the story or scene you want to write…"></textarea>
+            <div class="composer-toolbar">
+              <span class="composer-hint" id="char-count">0 / 12,000 · Enter to write · Shift + Enter for a new line</span>
+              <button id="plan-novel-button" class="novel-plan-button" type="button">Plan a novel</button>
+              <div class="composer-actions story-controls">
+                <label class="sr-only" for="provider-select">Model provider</label>
+                <select id="provider-select">
+                  <option value="lmstudio">LM Studio</option>
+                  <option value="openrouter">OpenRouter</option>
+                </select>
+                <label class="sr-only" for="model-select">Local model</label>
+                <select id="model-select" disabled><option>Looking for models…</option></select>
+                <label class="sr-only" for="model-filter">Filter OpenRouter models</label>
+                <input id="model-filter" class="model-filter" type="search" placeholder="Search models (Hermes, Dolphin…)" hidden>
+                <label class="sr-only" for="style-select">Writing style</label>
+                <select id="style-select">
+                  <option>Lyrical</option>
+                  <option>Slow burn</option>
+                  <option>Witty</option>
+                  <option>Atmospheric</option>
+                  <option>Direct</option>
+                </select>
+                <label class="sr-only" for="length-select">Story length</label>
+                <select id="length-select">
+                  <option>A few paragraphs</option>
+                  <option>A short scene</option>
+                  <option>A longer chapter</option>
+                </select>
+                <button class="send-button" id="generate-button" type="submit" disabled>
+                  <span id="generate-label">Write</span><span aria-hidden="true">↗</span>
+                </button>
+              </div>
+            </div>
+          </form>
+          <p class="local-note">Prompts stay local with LM Studio. OpenRouter usage may incur fees; long chapters use multiple requests and a memory update.</p>
+        </div>
+      </main>
+    </div>
+
+    <dialog class="settings-dialog novel-dialog" id="novel-dialog">
+      <form id="novel-form">
+        <div class="dialog-heading">
+          <span class="section-kicker">NOVEL STUDIO</span>
+          <button class="dialog-close" type="button" data-close-dialog="novel-dialog" aria-label="Close novel planner">×</button>
+        </div>
+        <h2>Plan a novel</h2>
+        <p>Turn a premise into a chapter outline, then draft long chapters in saved sections.</p>
+        <label for="novel-premise">Novel premise</label>
+        <textarea id="novel-premise" maxlength="12000" rows="5" placeholder="Describe the characters, setting, central conflict, and the kind of ending you want…" required></textarea>
+        <div class="novel-options">
+          <label>Chapters
+            <select id="novel-chapter-count">
+              <option value="8">8 chapters</option>
+              <option value="12">12 chapters</option>
+              <option value="20">20 chapters</option>
+            </select>
+          </label>
+          <label>Target words per chapter
+            <select id="novel-words-per-chapter">
+              <option value="1500">1,500 words</option>
+              <option value="2500" selected>2,500 words</option>
+              <option value="4000">4,000 words</option>
+            </select>
+          </label>
+        </div>
+        <p class="novel-form-error" id="novel-error" role="alert" hidden></p>
+        <div class="dialog-actions">
+          <button class="dialog-secondary" type="button" data-close-dialog="novel-dialog">Cancel</button>
+          <button class="dialog-primary" id="create-novel-button" type="submit">Generate outline</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog class="settings-dialog outline-dialog" id="outline-dialog">
+      <form id="outline-form">
+        <div class="dialog-heading">
+          <span class="section-kicker">EDIT CHAPTER PLAN</span>
+          <button class="dialog-close" type="button" data-close-dialog="outline-dialog" aria-label="Close outline editor">×</button>
+        </div>
+        <h2>Edit novel outline</h2>
+        <label for="outline-title">Novel title</label>
+        <input id="outline-title" maxlength="160" required>
+        <label for="outline-synopsis">Synopsis</label>
+        <textarea id="outline-synopsis" maxlength="4000" rows="4" required></textarea>
+        <label for="outline-chapters">One chapter per line: title | chapter summary</label>
+        <textarea id="outline-chapters" rows="12" required></textarea>
+        <p class="novel-form-error" id="outline-error" role="alert" hidden></p>
+        <div class="dialog-actions">
+          <button class="dialog-secondary" type="button" data-close-dialog="outline-dialog">Cancel</button>
+          <button class="dialog-primary" type="submit">Save outline</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog class="settings-dialog" id="openrouter-settings">
+      <form id="openrouter-settings-form">
+        <div class="dialog-heading">
+          <span class="section-kicker">PROVIDER SETTINGS</span>
+          <button class="dialog-close" type="button" data-close-dialog="openrouter-settings" aria-label="Close settings">×</button>
+        </div>
+        <h2>OpenRouter API key</h2>
+        <p>Enter your own key to use OpenRouter models. It is saved in this browser, then sent to OpenRouter through this app. Browser storage is not encrypted; avoid shared devices.</p>
+        <label class="sr-only" for="openrouter-key">OpenRouter API key</label>
+        <input id="openrouter-key" type="password" autocomplete="off" placeholder="sk-or-v1-…">
+        <div class="dialog-actions">
+          <button id="forget-openrouter-key" type="button" class="dialog-secondary">Forget key</button>
+          <span id="openrouter-key-status" role="status"></span>
+          <button type="submit" class="dialog-primary">Save key</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog class="settings-dialog memory-dialog" id="memory-dialog">
+      <form id="memory-form">
+        <div class="dialog-heading">
+          <span class="section-kicker">STORY CONTINUITY</span>
+          <button class="dialog-close" type="button" data-close-dialog="memory-dialog" aria-label="Close story memory">×</button>
+        </div>
+        <h2>Long-term story memory</h2>
+        <p>The model updates these notes after each scene. Edit them to correct or add details the story should keep consistent.</p>
+        <label class="sr-only" for="story-memory">Story memory notes</label>
+        <textarea id="story-memory" maxlength="8000" placeholder="Character details, clothing, relationships, setting, timeline, and unresolved plot points…"></textarea>
+        <div class="dialog-actions">
+          <span id="memory-char-count">0 / 8,000</span>
+          <button type="submit" class="dialog-primary">Save memory</button>
+        </div>
+      </form>
+    </dialog>
+  </body>
+</html>

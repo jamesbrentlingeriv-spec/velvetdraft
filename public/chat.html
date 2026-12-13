@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#171016">
+    <meta name="description" content="A private, local-first writing chat powered by your LM Studio models.">
+    <title>VelvetDraft Chat — Local Story Studio</title>
+    <link rel="manifest" href="/manifest.webmanifest">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Playfair+Display:wght@500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/styles.css">
+    <link rel="stylesheet" href="/chat.css">
+    <script src="/providers.js" defer></script>
+    <script src="/theme.js" defer></script>
+    <script src="/chat.js" defer></script>
+  </head>
+  <body class="chat-page">
+    <header class="chat-topbar">
+      <a class="brand" href="/" aria-label="VelvetDraft home">
+        <span class="brand-mark" aria-hidden="true">v.</span>
+        <span>velvet<span class="brand-light">draft</span></span>
+      </a>
+      <button class="sidebar-toggle-button" id="sidebar-toggle" type="button" aria-label="Collapse sidebar" aria-expanded="true" aria-controls="chat-sidebar">☰</button>
+      <nav class="chat-top-links" aria-label="Main navigation">
+        <a href="/">Story studio</a>
+        <a class="active" href="/chat">Chat</a>
+      </nav>
+      <button class="mobile-new-chat" id="mobile-new-chat" type="button">+ New chat</button>
+      <button class="install-button" id="install-app-button" type="button" hidden>Install app</button>
+      <button class="utility-button" id="openrouter-settings-button" type="button" aria-label="OpenRouter API key settings" title="OpenRouter API key settings">API key</button>
+      <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Switch to light mode" title="Switch to light mode">☼</button>
+      <div class="local-status" id="connection-status" role="status">
+        <span class="status-dot"></span>
+        <span>Connecting to LM Studio</span>
+      </div>
+    </header>
+
+    <div class="chat-frame">
+      <aside class="chat-sidebar" id="chat-sidebar" aria-label="Chat navigation">
+        <div class="sidebar-heading"><span>YOUR WORKSPACE</span><span class="sidebar-flower" aria-hidden="true">✳</span></div>
+        <button class="new-chat-button" id="new-chat-button" type="button"><span aria-hidden="true">＋</span> Start a new chat</button>
+        <nav class="side-nav" aria-label="Workspace">
+          <a href="/"><span aria-hidden="true">▧</span> Story studio</a>
+          <a class="current" href="/chat"><span aria-hidden="true">✧</span> Writing chat</a>
+        </nav>
+        <div class="recent-header">
+          <span>RECENT CONVERSATIONS</span>
+          <button id="clear-history" type="button" aria-label="Clear local chat history" title="Clear local chat history">Clear</button>
+        </div>
+        <div class="recent-list" id="recent-list" aria-live="polite"></div>
+        <div class="sidebar-note">
+          <span class="note-icon" aria-hidden="true">⌂</span>
+          <p>Conversations are saved in this browser only.</p>
+        </div>
+      </aside>
+      <button class="sidebar-scrim" id="sidebar-scrim" type="button" aria-label="Close chat history" hidden></button>
+
+      <main class="chat-main">
+        <div class="conversation-heading">
+          <div>
+            <span class="section-kicker">VELVETDRAFT / CHAT</span>
+            <h1 id="conversation-title">A new conversation</h1>
+          </div>
+          <span class="fiction-note">A space for fictional adult characters</span>
+        </div>
+        <div class="conversation-scroll" id="conversation-scroll">
+          <div class="conversation" id="conversation" aria-live="polite"></div>
+        </div>
+        <div class="chat-compose-area">
+          <p class="chat-error" id="chat-error" role="alert" hidden></p>
+          <form class="chat-composer" id="chat-form">
+            <label class="sr-only" for="chat-input">Message your writing companion</label>
+            <textarea id="chat-input" maxlength="12000" rows="2" placeholder="Ask anything about your story…" autocomplete="off"></textarea>
+            <div class="composer-toolbar">
+              <span class="composer-hint">Enter to send · Shift + Enter for a new line</span>
+              <div class="composer-actions provider-controls">
+                <label class="sr-only" for="provider-select">Model provider</label>
+                <select id="provider-select">
+                  <option value="lmstudio">LM Studio</option>
+                  <option value="openrouter">OpenRouter</option>
+                </select>
+                <label class="sr-only" for="model-select">Model</label>
+                <select id="model-select" disabled><option>Looking for models…</option></select>
+                <label class="sr-only" for="model-filter">Filter OpenRouter models</label>
+                <input id="model-filter" class="model-filter" type="search" placeholder="Search models (Hermes, Dolphin…)" hidden>
+                <button class="send-button" id="send-button" type="submit" disabled aria-label="Send message">
+                  <span>Send</span><span aria-hidden="true">↗</span>
+                </button>
+              </div>
+            </div>
+          </form>
+          <p class="local-note">LM Studio runs locally. OpenRouter requests use your own key and may incur fees.</p>
+        </div>
+      </main>
+    </div>
+
+    <dialog class="settings-dialog" id="openrouter-settings">
+      <form id="openrouter-settings-form">
+        <div class="dialog-heading">
+          <span class="section-kicker">PROVIDER SETTINGS</span>
+          <button class="dialog-close" type="button" data-close-dialog="openrouter-settings" aria-label="Close settings">×</button>
+        </div>
+        <h2>OpenRouter API key</h2>
+        <p>Enter your own key to use OpenRouter models. It is saved in this browser, then sent to OpenRouter through this app. Browser storage is not encrypted; avoid shared devices.</p>
+        <label class="sr-only" for="openrouter-key">OpenRouter API key</label>
+        <input id="openrouter-key" type="password" autocomplete="off" placeholder="sk-or-v1-…">
+        <div class="dialog-actions">
+          <button id="forget-openrouter-key" type="button" class="dialog-secondary">Forget key</button>
+          <span id="openrouter-key-status" role="status"></span>
+          <button type="submit" class="dialog-primary">Save key</button>
+        </div>
+      </form>
+    </dialog>
+  </body>
+</html>

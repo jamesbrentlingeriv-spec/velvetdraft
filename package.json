@@ -1,0 +1,12 @@
+{
+  "name": "velvetdraft-local",
+  "version": "1.0.0",
+  "private": true,
+  "description": "A private, local-first creative writing studio for LM Studio",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "docx": "^9.16.2"
+  }
+}

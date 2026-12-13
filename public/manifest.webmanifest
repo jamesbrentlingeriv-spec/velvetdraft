@@ -1,0 +1,19 @@
+{
+  "name": "VelvetDraft Story Studio",
+  "short_name": "VelvetDraft",
+  "description": "A private, rose-themed creative writing studio.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "portrait-primary",
+  "background_color": "#171016",
+  "theme_color": "#171016",
+  "icons": [
+    {
+      "src": "/app-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
