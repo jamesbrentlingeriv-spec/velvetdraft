@@ -1,5 +1,6 @@
 const http = require("node:http");
 const fs = require("node:fs");
+const os = require("node:os");
 const path = require("node:path");
 const { Document, HeadingLevel, Packer, Paragraph } = require("docx");
 
@@ -7,6 +8,10 @@ const root = path.join(__dirname, "public");
 const port = Number(process.env.PORT || 4173);
 const lmStudioUrl = (process.env.LM_STUDIO_BASE_URL || "http://127.0.0.1:1234/v1").replace(/\/+$/, "");
 const openRouterUrl = "https://openrouter.ai/api/v1";
+const curatedOpenRouterModels = new Set([
+  "thedrummer/cydonia-24b-v4.1",
+  "cognitivecomputations/dolphin-mistral-24b-venice-edition"
+]);
 const mimeTypes = {
   ".css": "text/css; charset=utf-8",
   ".html": "text/html; charset=utf-8",
@@ -18,6 +23,17 @@ const mimeTypes = {
 function sendJson(response, status, payload) {
   response.writeHead(status, { "Content-Type": "application/json; charset=utf-8" });
   response.end(JSON.stringify(payload));
+}
+
+function isPrivateIpv4Address(address) {
+  const normalized = address?.replace(/^::ffff:/i, "");
+  const octets = normalized?.split(".").map(Number);
+  if (!octets || octets.length !== 4 || octets.some((octet) => !Number.isInteger(octet) || octet < 0 || octet > 255)) {
+    return false;
+  }
+  const [first, second] = octets;
+  return first === 10 || first === 127 || (first === 172 && second >= 16 && second <= 31) ||
+    (first === 192 && second === 168) || (first === 169 && second === 254);
 }
 
 async function readJson(request, maxBytes = 500000) {
@@ -407,7 +423,7 @@ async function handleApi(request, response, url) {
     if (!upstream.ok) throw upstreamError("OpenRouter", upstream.status, `Could not list models (${upstream.status}).`);
     const payload = await upstream.json();
     const data = (payload.data || [])
-      .filter((model) => model.id && (!model.architecture?.modality ||
+      .filter((model) => curatedOpenRouterModels.has(model.id) && (!model.architecture?.modality ||
         String(model.architecture.modality).includes("text")))
       .map((model) => ({
         id: model.id,
@@ -476,7 +492,13 @@ async function handleApiRequest(request, response) {
 }
 
 if (require.main === module) {
+  const lanMode = process.argv.includes("--lan");
+  const host = lanMode ? "0.0.0.0" : "127.0.0.1";
   const server = http.createServer(async (request, response) => {
+    if (lanMode && !isPrivateIpv4Address(request.socket.remoteAddress)) {
+      response.writeHead(403, { "Content-Type": "text/plain; charset=utf-8" });
+      return response.end("LAN access is limited to private IPv4 networks.");
+    }
     const url = new URL(request.url, `http://${request.headers.host || "localhost"}`);
     if (url.pathname.startsWith("/api/")) {
       return handleApiRequest(request, response);
@@ -508,8 +530,25 @@ if (require.main === module) {
     });
   });
 
-  server.listen(port, "127.0.0.1", () => {
-    console.log(`VelvetDraft is available at http://127.0.0.1:${port}`);
+  server.listen(port, host, () => {
+    const activePort = server.address().port;
+    if (!lanMode) {
+      console.log(`VelvetDraft is available at http://127.0.0.1:${activePort}`);
+      return;
+    }
+
+    const addresses = Object.values(os.networkInterfaces())
+      .flatMap((interfaces) => interfaces || [])
+      .filter((network) => !network.internal && (network.family === "IPv4" || network.family === 4) &&
+        isPrivateIpv4Address(network.address))
+      .map((network) => network.address);
+    if (addresses.length) {
+      console.log("VelvetDraft is available on your local network:");
+      for (const address of addresses) console.log(`  http://${address}:${activePort}`);
+    } else {
+      console.log(`VelvetDraft is listening on all interfaces on port ${activePort}.`);
+    }
+    console.warn("LAN mode is unauthenticated. Use only on a trusted network; do not expose or port-forward this port.");
   });
 }
 
